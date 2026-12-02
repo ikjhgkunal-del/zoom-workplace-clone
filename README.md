@@ -1,145 +1,181 @@
-# Zoom Workplace Clone — Full-Stack Video Conferencing Platform
+# Zoom Workplace Clone
 
-A full-stack, pixel-perfect clone of **Zoom Workplace** web application built to fulfill all requirements of the **SDE Fullstack Assignment**.
+A full-stack, real-time video conferencing and collaboration web application built as part of the **Software Development Round for Scaler AI Labs**.
 
----
-
-## 🚀 Live Demo & Repository
-- **GitHub Repository**: Public repository ready for submission
-- **Evaluation Tech Stack**: Next.js 14 (Frontend SPA) + Python FastAPI (Backend API & WebSockets) + SQLite (Relational Database) + WebRTC (Live Video & Audio Conferencing)
+Designed to mirror the **Zoom Workplace** experience, it combines Next.js, FastAPI, WebSockets, WebRTC, and SQLite into a responsive, production-ready application deployable locally or as a single container behind a Cloudflare Tunnel.
 
 ---
 
-## 📋 Evaluation Checklist vs. Assignment Requirements
+## Live Demo & Repository
 
-### 1. Landing Dashboard (Must Have)
-- [x] **Clean Professional Zoom UI**: Pixel-perfect replication of Zoom Workplace web & desktop app aesthetics.
-- [x] **Top Bar / Navbar**: Persistent search bar, workspace tabs (Home, Team Chat, Meetings), audio/video device pills, settings gear icon, and user profile avatar (`t`).
-- [x] **Action Buttons**:
-  - [x] **New Meeting** (Orange video camera with instant meeting dropdown)
-  - [x] **Join Meeting** (Blue plus button routing to `/join`)
-  - [x] **Schedule Meeting** (Zoom calendar icon card routing to `/schedule`)
-- [x] **Upcoming Meetings Section**: Tabbed display with live date navigation ("Today", prev/next arrows), meeting cards with time, title, meeting ID, "Start" and copy invite link buttons.
-- [x] **Recent Meetings Section**: "Previous" tab displaying past/ended meetings from SQLite.
-
-### 2. Instant Meeting Creation (Must Have)
-- [x] **Instant Meeting Creation**: One-click creation via "New Meeting" button.
-- [x] **Unique Meeting ID Generation**: Generates 11-digit formatted Zoom meeting IDs (`XXX-XXXX-XXXX`).
-- [x] **Shareable Invite Link**: Auto-generates shareable URLs (`http://localhost:3000/join?meetingId=...`).
-- [x] **Automatic Redirect**: Instantly navigates host directly into the active meeting room (`/meeting/{id}`).
-
-### 3. Join Meeting (Must Have)
-- [x] **Join by Meeting ID or Invite URL**: Prefills from URL query params (`?meetingId=...`) or manual entry.
-- [x] **Display Name Input**: Input name before entering room; persists preference to `localStorage`.
-- [x] **Validate Meeting Existence**: Queries backend API (`GET /meetings/{id}`); blocks invalid meeting IDs with clear error alerts.
-- [x] **Hardware Preview**: Live camera and microphone preview stage with audio level meter, mute/video toggles, and virtual background switcher before joining.
-
-### 4. Schedule Meetings (Must Have)
-- [x] **Create Scheduled Meetings**: Dedicated `/schedule` page matching Zoom's scheduling interface.
-- [x] **Title & Description**: Custom meeting topic and agenda inputs.
-- [x] **Date & Time Picker**: Full native calendar date and time pickers.
-- [x] **Duration**: Configurable meeting duration (30 min, 1 hr, etc.).
-- [x] **Auto-Generate Meeting Link**: Generates unique meeting ID or optionally uses Personal Meeting ID (PMI).
-- [x] **Database Persistence**: Saved to SQLite database with foreign-key-linked settings.
-- [x] **Upcoming Meetings Display**: Automatically appears in the Upcoming section on the dashboard and in the Meetings agenda.
-
-### 5. Good to Have (Bonus Features)
-- [x] **Responsive Design**: Adapts cleanly across mobile, tablet, and desktop viewports.
-- [x] **Live Video Conferencing (WebRTC)**: Multi-peer real-time mesh video, audio streaming, screen sharing, and graceful animated canvas fallbacks.
-- [x] **Host Controls**:
-  - [x] **Mute All**: One-click mute for all active meeting participants via WebSocket signaling.
-  - [x] **Remove Participant**: Host can kick/remove guests from the participants drawer.
-  - [x] **End Meeting for All / Leave**: Host can terminate meeting for all or leave meeting active.
-- [x] **In-Meeting & Continuous Team Chat**: Real-time meeting chat panel synchronized with persistent team chat channels.
+- **Live Deployment:** [https://kunalmujoo.dpdns.org](https://kunalmujoo.dpdns.org)
+- **Repository:** [github.com/ikjhgkunal-del/zoom-workplace-clone](https://github.com/ikjhgkunal-del/zoom-workplace-clone.git)
+- **API Docs (Local):** `http://localhost:8000/docs`
 
 ---
 
-## 🗄️ Database Architecture & Schema Deep Dive
+## Key Features
 
-> **Assignment Criterion**: *"Database Design: Design your own database schema. This will be evaluated. Well-structured schema with proper relationships."*
+### Meeting Management
+- **Home Dashboard (`/`):** Persistent workspace sidebar, top bar with profile avatar, quick actions (**New Meeting**, **Join**, **Schedule**), and tabbed **Upcoming** / **Previous** meeting lists.
+- **Instant Meetings:** One-click meeting creation generating unique 11-digit IDs (`XXX-XXXX-XXXX`), shareable invite links, and immediate redirect into the meeting room.
+- **Schedule Meetings (`/schedule`):** Configure title, agenda, date/time, duration, passcode, Personal Meeting ID (`629-892-4224`), and room policies (waiting room, mute on entry, screen share).
+- **Meetings Hub (`/meetings`):** Browse, inspect, edit, copy invites, start, or delete scheduled and past meetings.
 
-The database is built using **SQLite** with strict relational integrity (`PRAGMA foreign_keys = ON`). It models meetings, participants, meeting configurations, and synchronized chat channels.
+### Live WebRTC Video Room (`/meeting/[id]`)
+- **Pre-Join Preview (`/join`):** Auto-formatted meeting ID input, live camera/mic preview, audio/video toggles, and meeting existence/status validation before entering.
+- **Multi-Peer Video & Audio:** Peer-to-peer WebRTC mesh powered by a custom FastAPI WebSocket signaling server (`/ws/{meeting_id}`).
+- **Graceful Camera Fallback:** Automatically falls back to an animated canvas stream if camera hardware or permissions are unavailable.
+- **Screen Sharing & Layouts:** Share screen (`getDisplayMedia`), pin tiles, and switch between Gallery and Speaker views.
+- **Host Controls:** Mute all participants, remove/kick guests, and end the meeting for everyone or leave.
+- **In-Room Collaboration:** Raise Hand (`Alt + H`), live connection quality indicator, toast notifications, and a keyboard shortcuts overlay (`?`).
 
-### Table Relationships:
-1. **`meetings`**: Core entity storing meeting lifecycle, unique 11-digit formatted ID, scheduling timestamps, status (`scheduled`, `active`, `ended`), and auto-generated join links.
-2. **`participants`**: 1-to-Many relationship with `meetings` (`FOREIGN KEY (meeting_id) REFERENCES meetings(meeting_id)`). Tracks attendees, host status, entry/exit timestamps (`joined_at`, `left_at`), and real-time mic/camera state.
-3. **`meeting_settings`**: 1-to-1 relationship with `meetings` (`FOREIGN KEY (meeting_id) REFERENCES meetings(meeting_id)`). Encapsulates Zoom meeting policies (waiting room, mute on entry, screen sharing permissions).
-4. **`chat_channels`**: Bridges in-meeting chat and Zoom Team Chat, ensuring conversations held during a meeting persist for post-meeting review.
-5. **`chat_messages`**: 1-to-Many relationship with `chat_channels` (`FOREIGN KEY (channel_id) REFERENCES chat_channels(id)`). Stores chat messages, timestamps, and sender metadata.
-
-### Automatic Database Seeding (`init_db()`):
-On application startup, if the database is unpopulated, `init_db()` automatically seeds realistic Zoom data:
-- Today's upcoming meeting: **"test one's Zoom Meeting"**
-- Tomorrow's design sync: **"Product Design Review"**
-- Future quarter planning: **"Sprint Planning - Q3"**
-- Past meetings: **"Team Retrospective"** and **"Client Demo"**
-- Static Personal Meeting ID (PMI): **`629-892-4224`**
+### Continuous Team Chat (`/chat`)
+- Real-time in-meeting chat backed by SQLite so meeting conversations persist in **Team Chat** channels after a call ends.
 
 ---
 
-## 🛠️ Tech Stack & Architecture
+## Tech Stack
 
-| Layer | Technology | Description |
+| Layer | Technology | Purpose |
 |---|---|---|
-| **Frontend** | Next.js 14 (App Router) | Single Page Application (SPA) architecture with React Client Components |
-| **Styling** | Vanilla CSS (Zoom Design System) | High-performance CSS matching Zoom Workplace tokens, dark themes, and animations |
-| **Icons** | Lucide React | Clean, scalable icons matching Zoom's interface |
-| **Backend** | Python FastAPI | High-performance async REST API and WebSocket server |
-| **Signaling** | FastAPI WebSockets | Real-time SDP offer/answer exchange, ICE candidate relay, and host signaling |
-| **Media Conferencing** | WebRTC API | Multi-peer video/audio mesh, screen capture via `getDisplayMedia`, canvas fallbacks |
-| **Database** | SQLite 3 | Relational schema with foreign keys, row factory mapping, and automatic seeding |
-| **Containers** | Docker & Docker Compose | Multi-stage production container images for Azure / Cloud deployment |
+| **Frontend** | Next.js 16 (App Router), React 19 | Client UI, routing, standalone production build |
+| **Styling & Icons** | CSS Design System, Lucide React | Responsive Zoom Workplace UI across desktop, tablet, and mobile |
+| **Backend** | Python 3.12, FastAPI, Uvicorn | Async REST API, WebSocket signaling, frontend reverse proxy |
+| **Real-Time Media** | WebRTC + FastAPI WebSockets | Peer-to-peer media mesh, SDP/ICE relay, live host & chat events |
+| **Database** | SQLite 3 (`PRAGMA foreign_keys = ON`) | Relational persistence with automatic startup seeding |
+| **Infrastructure** | Docker (Multi-stage), Cloudflare Tunnel | Single-container deployment serving frontend, API, and WebSockets on one origin |
 
 ---
 
-## 💻 Local Development Setup
+## Architecture & Database Design
 
-### 1. Backend (FastAPI + SQLite)
+### Single-Origin Reverse Proxy
+In production, FastAPI (`:8000`) acts as the single entry point:
+- Routes `/api/*`, `/ws/*`, and `/health` directly to FastAPI handlers.
+- Proxies all UI routes and `/_next/*` assets to the standalone Next.js server (`:3000`).
+- Optionally connects to **Cloudflare Tunnel (`cloudflared`)** via `TUNNEL_TOKEN`, exposing HTTPS and WSS over a single port with zero CORS or mixed-content issues.
+
+### Relational Schema (`backend/database.py`)
+Foreign keys are enforced on every connection (`PRAGMA foreign_keys = ON`). On first launch, `init_db()` automatically seeds sample upcoming/past meetings and chat channels.
+
+| Table | Relationship | Responsibility |
+|---|---|---|
+| `meetings` | Core entity | Stores unique `meeting_id`, title, host metadata, schedule window, `status` (`scheduled` / `active` / `ended`), and passcode |
+| `participants` | Many-to-1 → `meetings` | Tracks attendees, `is_host`, `joined_at` / `left_at` timestamps, and mic/video state |
+| `meeting_settings` | 1-to-1 → `meetings` | Stores room rules (`waiting_room`, `mute_on_entry`, `allow_screen_share`, `record_meeting`) |
+| `chat_channels` | Links to `meetings` | Bridges continuous meeting chats and standalone Team Chat channels |
+| `chat_messages` | Many-to-1 → `chat_channels` | Persists sender metadata, timestamps, and message history |
+
+---
+
+## Project Structure
+
+```text
+zoom-clone/
+├── backend/
+│   ├── main.py                 # FastAPI app, API mounts, WebSocket & Next.js proxy
+│   ├── database.py             # SQLite connection, schema creation, and seeding
+│   ├── models.py               # Pydantic request/response schemas
+│   ├── requirements.txt        # Python dependencies
+│   └── routers/
+│       ├── meetings.py         # Instant, scheduled, CRUD, and status endpoints
+│       ├── participants.py     # Join, list, leave, and mute state endpoints
+│       ├── signaling.py        # WebRTC room management and WebSocket relay
+│       └── chat.py             # Team & meeting chat channels and messages
+├── frontend/
+│   ├── app/                    # Next.js App Router pages (/, /join, /schedule, /meetings, /meeting/[id], /chat)
+│   ├── components/             # MeetingRoom, Sidebar, TopBar, HomeActionButtons, Toast, ProfileSetupModal
+│   ├── lib/                    # API client (api.js), WebRTC manager (webrtc.js), profile hook
+│   └── package.json
+├── Dockerfile                  # Multi-stage build (Next.js standalone + FastAPI + cloudflared)
+├── docker-compose.yml          # Container orchestration with persistent SQLite volume
+├── entrypoint.sh               # Starts Next.js, FastAPI, and optional Cloudflare Tunnel
+└── DEPLOYMENT.md               # Step-by-step cloud & Docker deployment guide
+```
+
+---
+
+## Getting Started (Local Development)
+
+### Prerequisites
+- **Node.js 20+** and **npm**
+- **Python 3.11+**
+
+### 1. Start the Backend
 ```bash
 cd backend
 python -m venv venv
-# On Windows:
+
+# Windows
 .\venv\Scripts\activate
-# On macOS/Linux:
+# macOS / Linux
 source venv/bin/activate
 
 pip install -r requirements.txt
 uvicorn main:app --reload --port 8000
 ```
-- API Server: `http://localhost:8000`
-- Interactive Swagger Docs: `http://localhost:8000/docs`
 
-### 2. Frontend (Next.js)
+### 2. Start the Frontend
 ```bash
 cd frontend
 npm install
 npm run dev
 ```
-- Frontend Web App: `http://localhost:3000`
+
+Open `http://localhost:3000` in your browser (Swagger API docs available at `http://localhost:8000/docs`).
 
 ---
 
-## 🐳 Docker Setup
+## Docker & Production Deployment
 
-Run both frontend and backend with a single command:
-```bash
-docker-compose up --build
+Create a `.env` file from `.env.example` if using a Cloudflare Tunnel:
+```env
+TUNNEL_TOKEN=your_cloudflare_tunnel_token_here
+FRONTEND_URL=https://your-domain.example
 ```
-- Frontend: `http://localhost:3000`
-- Backend: `http://localhost:8000`
+
+Build and start the all-in-one production container:
+```bash
+docker-compose up --build -d
+```
+
+- When `TUNNEL_TOKEN` is omitted, the full application (Frontend + API + WebSockets) is accessible on `http://localhost:8000`.
+- For full VM / Azure Container deployment instructions, see [`DEPLOYMENT.md`](./DEPLOYMENT.md).
 
 ---
 
-## ☁️ Azure Cloud Deployment
+## API Overview
 
-The repository includes:
-1. `backend/Dockerfile`: Lightweight Python 3.12 slim container
-2. `frontend/Dockerfile`: Multi-stage Next.js standalone build
-3. `.github/workflows/azure-deploy.yml`: GitHub Actions CI/CD pipeline
-4. `DEPLOYMENT.md`: Complete step-by-step Azure deployment instructions
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/health` | Health check |
+| `POST` | `/api/meetings/instant` | Create an instant meeting |
+| `POST` | `/api/meetings/schedule` | Schedule a new meeting with settings |
+| `GET` | `/api/meetings?filter=all` | List meetings (`all`, `upcoming`, `recent`, `today`) |
+| `GET` / `PUT` / `DELETE` | `/api/meetings/{meeting_id}` | Fetch, update, or delete a meeting |
+| `PUT` | `/api/meetings/{meeting_id}/status` | Update meeting lifecycle (`scheduled`, `active`, `ended`) |
+| `POST` | `/api/meetings/{meeting_id}/join` | Validate and register a participant |
+| `GET` | `/api/meetings/{meeting_id}/participants` | List active participants |
+| `GET` / `POST` | `/api/chat/channels` | List or create Team Chat channels |
+| `GET` / `POST` | `/api/chat/channels/{channel_id}/messages` | Fetch or send persistent chat messages |
+| `WS` | `/ws/{meeting_id}` | WebRTC SDP/ICE signaling, media state, host actions, live chat |
 
 ---
 
-## 📝 Assumptions
-- **Authentication**: As specified in the assignment (*"No Login Required: Assume a default user is logged in"*), the application assumes user **`test one`** (`testone@example.com`) is pre-authenticated.
-- **Hardware Fallback**: If a physical webcam is unavailable or permissions are denied, an animated Zoom canvas stream automatically activates so multi-user WebRTC calls remain fully functional during testing.
+## Keyboard Shortcuts (In-Meeting)
+
+| Shortcut | Action |
+|---|---|
+| `Alt + A` | Mute / Unmute microphone |
+| `Alt + V` | Start / Stop camera |
+| `Alt + S` | Start / Stop screen share |
+| `Alt + H` | Raise / Lower hand |
+| `?` | Toggle keyboard shortcuts overlay |
+
+---
+
+## Design Decisions & Assumptions
+
+- **Frictionless Access:** No login wall is required for quick evaluation; users set a display name on first visit (persisted in `localStorage` with a `test one` default fallback).
+- **Reliable Testing Without Hardware:** If no webcam is connected or browser media permissions are blocked, the WebRTC client generates a canvas video stream so multi-participant calls can still be tested end-to-end.
