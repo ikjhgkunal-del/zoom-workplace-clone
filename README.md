@@ -7,6 +7,7 @@ Designed to mirror the **Zoom Workplace** experience, it combines Next.js, FastA
 ---
 
 ## Live Demo & Repository
+### currently deployment is down because of aws costing 
 
 - **Live Deployment:** [https://kunalmujoo.dpdns.org](https://kunalmujoo.dpdns.org)
 - **Repository:** [github.com/ikjhgkunal-del/zoom-workplace-clone](https://github.com/ikjhgkunal-del/zoom-workplace-clone.git)
